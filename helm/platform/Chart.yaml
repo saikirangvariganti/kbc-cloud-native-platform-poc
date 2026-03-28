@@ -1,0 +1,26 @@
+apiVersion: v2
+name: kbc-platform
+description: KBC Technologies Cloud-Native Platform Helm Chart
+type: application
+version: 1.0.0
+appVersion: "1.0.0"
+keywords:
+  - platform
+  - gcp
+  - cloud-native
+  - microservices
+home: https://github.com/saikirangvariganti/kbc-cloud-native-platform-poc
+sources:
+  - https://github.com/saikirangvariganti/kbc-cloud-native-platform-poc
+maintainers:
+  - name: Sai Kiran Variganti
+    email: kiransaivarisai@gmail.com
+dependencies:
+  - name: prometheus
+    version: "25.x.x"
+    repository: "https://prometheus-community.github.io/helm-charts"
+    condition: prometheus.enabled
+  - name: grafana
+    version: "7.x.x"
+    repository: "https://grafana.github.io/helm-charts"
+    condition: grafana.enabled

@@ -1,0 +1,43 @@
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: kbc-platform-ingress
+  namespace: kbc-platform
+  labels:
+    app: kbc-platform-api
+  annotations:
+    kubernetes.io/ingress.class: "gce"
+    kubernetes.io/ingress.allow-http: "false"
+    networking.gke.io/managed-certificates: kbc-ssl-cert
+    networking.gke.io/v1beta1.FrontendConfig: kbc-frontend-config
+spec:
+  rules:
+    - host: api.kbc-platform.example.com
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: kbc-platform-api
+                port:
+                  number: 80
+---
+apiVersion: networking.gke.io/v1
+kind: ManagedCertificate
+metadata:
+  name: kbc-ssl-cert
+  namespace: kbc-platform
+spec:
+  domains:
+    - api.kbc-platform.example.com
+---
+apiVersion: networking.gke.io/v1beta1
+kind: FrontendConfig
+metadata:
+  name: kbc-frontend-config
+  namespace: kbc-platform
+spec:
+  redirectToHttps:
+    enabled: true
+    responseCodeName: MOVED_PERMANENTLY_DEFAULT

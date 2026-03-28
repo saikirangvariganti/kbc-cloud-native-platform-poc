@@ -1,0 +1,72 @@
+apiVersion: argoproj.io/v1alpha1
+kind: AppProject
+metadata:
+  name: kbc-platform-project
+  namespace: argocd
+  labels:
+    environment: production
+  finalizers:
+    - resources-finalizer.argocd.argoproj.io
+spec:
+  description: KBC Technologies Cloud-Native Platform Project
+  sourceRepos:
+    - https://github.com/saikirangvariganti/kbc-cloud-native-platform-poc
+    - https://prometheus-community.github.io/helm-charts
+    - https://grafana.github.io/helm-charts
+  destinations:
+    - namespace: kbc-platform
+      server: https://kubernetes.default.svc
+    - namespace: monitoring
+      server: https://kubernetes.default.svc
+    - namespace: istio-system
+      server: https://kubernetes.default.svc
+  clusterResourceWhitelist:
+    - group: ""
+      kind: Namespace
+    - group: rbac.authorization.k8s.io
+      kind: ClusterRole
+    - group: rbac.authorization.k8s.io
+      kind: ClusterRoleBinding
+  namespaceResourceBlacklist:
+    - group: ""
+      kind: ResourceQuota
+  namespaceResourceWhitelist:
+    - group: apps
+      kind: Deployment
+    - group: apps
+      kind: StatefulSet
+    - group: ""
+      kind: Service
+    - group: ""
+      kind: ConfigMap
+    - group: ""
+      kind: Secret
+    - group: networking.k8s.io
+      kind: Ingress
+    - group: networking.k8s.io
+      kind: NetworkPolicy
+    - group: autoscaling
+      kind: HorizontalPodAutoscaler
+    - group: argoproj.io
+      kind: Application
+  roles:
+    - name: readonly
+      description: Read-only access to the kbc platform project
+      policies:
+        - p, proj:kbc-platform-project:readonly, applications, get, kbc-platform-project/*, allow
+      groups:
+        - kbc-developers
+    - name: deployer
+      description: Deployment access for CI/CD pipeline
+      policies:
+        - p, proj:kbc-platform-project:deployer, applications, sync, kbc-platform-project/*, allow
+        - p, proj:kbc-platform-project:deployer, applications, get, kbc-platform-project/*, allow
+      groups:
+        - kbc-cicd
+  syncWindows:
+    - kind: deny
+      schedule: "0 22 * * 1-5"
+      duration: 8h
+      namespaces:
+        - kbc-platform
+      manualSync: true

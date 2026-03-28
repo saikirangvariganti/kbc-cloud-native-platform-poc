@@ -1,0 +1,75 @@
+apiVersion: datadoghq.com/v2alpha1
+kind: DatadogAgent
+metadata:
+  name: datadog
+  namespace: monitoring
+spec:
+  global:
+    clusterName: kbc-gke-cluster
+    credentials:
+      apiSecret:
+        secretName: datadog-secret
+        keyName: api-key
+      appSecret:
+        secretName: datadog-secret
+        keyName: app-key
+    tags:
+      - "env:production"
+      - "team:platform"
+      - "project:kbc-cloud-native"
+      - "region:europe-west2"
+    kubelet:
+      tlsVerify: false
+  features:
+    apm:
+      enabled: true
+      hostPortConfig:
+        enabled: true
+        hostPort: 8126
+    logCollection:
+      enabled: true
+      containerCollectAll: true
+    liveProcessCollection:
+      enabled: true
+    orchestratorExplorer:
+      enabled: true
+    networkMonitoring:
+      enabled: true
+    usm:
+      enabled: true
+    prometheusScrape:
+      enabled: true
+      enableServiceEndpoints: true
+    clusterChecks:
+      enabled: true
+    kubeStateMetricsCore:
+      enabled: true
+  override:
+    clusterAgent:
+      replicas: 2
+      containers:
+        clusterAgent:
+          env:
+            - name: DD_CLUSTER_CHECKS_ENABLED
+              value: "true"
+            - name: DD_ADMISSION_CONTROLLER_ENABLED
+              value: "true"
+      serviceAccountAnnotations:
+        iam.gke.io/gcp-service-account: datadog-sa@kbc-gcp-project.iam.gserviceaccount.com
+    nodeAgent:
+      tolerations:
+        - operator: Exists
+      containers:
+        agent:
+          env:
+            - name: DD_COLLECT_KUBERNETES_EVENTS
+              value: "true"
+            - name: DD_LEADER_ELECTION
+              value: "true"
+          resources:
+            requests:
+              cpu: 200m
+              memory: 256Mi
+            limits:
+              cpu: 400m
+              memory: 512Mi

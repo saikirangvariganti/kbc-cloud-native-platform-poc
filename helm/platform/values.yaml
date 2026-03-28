@@ -1,0 +1,115 @@
+global:
+  environment: production
+  project_id: kbc-gcp-project
+  region: europe-west2
+
+replicaCount: 3
+
+image:
+  repository: europe-west2-docker.pkg.dev/kbc-project/kbc-repo/platform-api
+  pullPolicy: Always
+  tag: "latest"
+
+nameOverride: ""
+fullnameOverride: "kbc-platform-api"
+
+serviceAccount:
+  create: true
+  annotations:
+    iam.gke.io/gcp-service-account: kbc-app-sa@kbc-project.iam.gserviceaccount.com
+  name: "kbc-app-sa"
+
+podAnnotations:
+  prometheus.io/scrape: "true"
+  prometheus.io/port: "8080"
+  prometheus.io/path: "/metrics"
+  sidecar.istio.io/inject: "true"
+
+podSecurityContext:
+  runAsNonRoot: true
+  runAsUser: 1000
+  fsGroup: 2000
+
+securityContext:
+  allowPrivilegeEscalation: false
+  readOnlyRootFilesystem: true
+  capabilities:
+    drop:
+      - ALL
+
+service:
+  type: ClusterIP
+  port: 80
+  targetPort: 8080
+
+ingress:
+  enabled: true
+  className: "gce"
+  annotations:
+    kubernetes.io/ingress.allow-http: "false"
+    networking.gke.io/managed-certificates: kbc-ssl-cert
+  hosts:
+    - host: api.kbc-platform.example.com
+      paths:
+        - path: /
+          pathType: Prefix
+  tls:
+    - secretName: kbc-tls
+      hosts:
+        - api.kbc-platform.example.com
+
+resources:
+  limits:
+    cpu: 1000m
+    memory: 512Mi
+  requests:
+    cpu: 250m
+    memory: 256Mi
+
+autoscaling:
+  enabled: true
+  minReplicas: 2
+  maxReplicas: 20
+  targetCPUUtilizationPercentage: 60
+  targetMemoryUtilizationPercentage: 80
+
+nodeSelector: {}
+
+tolerations: []
+
+affinity:
+  podAntiAffinity:
+    preferredDuringSchedulingIgnoredDuringExecution:
+      - weight: 100
+        podAffinityTerm:
+          labelSelector:
+            matchExpressions:
+              - key: app
+                operator: In
+                values:
+                  - kbc-platform-api
+          topologyKey: kubernetes.io/hostname
+
+env:
+  ENVIRONMENT: production
+  LOG_LEVEL: INFO
+
+secrets:
+  dbCredentials: db-credentials
+  appSecrets: app-secrets
+
+prometheus:
+  enabled: true
+
+grafana:
+  enabled: true
+  adminPassword: changeme
+  persistence:
+    enabled: true
+    size: 10Gi
+
+networkPolicy:
+  enabled: true
+
+istio:
+  enabled: true

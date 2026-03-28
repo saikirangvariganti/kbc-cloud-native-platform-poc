@@ -1,0 +1,51 @@
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: kbc-platform
+  namespace: argocd
+  labels:
+    app: kbc-platform
+    environment: production
+  finalizers:
+    - resources-finalizer.argocd.argoproj.io
+  annotations:
+    notifications.argoproj.io/subscribe.on-sync-succeeded.slack: kbc-deployments
+    notifications.argoproj.io/subscribe.on-sync-failed.slack: kbc-alerts
+spec:
+  project: kbc-platform-project
+  source:
+    repoURL: https://github.com/saikirangvariganti/kbc-cloud-native-platform-poc
+    targetRevision: main
+    path: helm/platform
+    helm:
+      valueFiles:
+        - values.yaml
+      parameters:
+        - name: image.tag
+          value: "$IMAGE_TAG"
+        - name: global.environment
+          value: production
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: kbc-platform
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+      allowEmpty: false
+    syncOptions:
+      - CreateNamespace=true
+      - PrunePropagationPolicy=foreground
+      - PruneLast=true
+      - ApplyOutOfSyncOnly=true
+    retry:
+      limit: 5
+      backoff:
+        duration: 5s
+        factor: 2
+        maxDuration: 3m
+  ignoreDifferences:
+    - group: apps
+      kind: Deployment
+      jsonPointers:
+        - /spec/replicas

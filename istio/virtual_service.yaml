@@ -1,0 +1,90 @@
+apiVersion: networking.istio.io/v1beta1
+kind: VirtualService
+metadata:
+  name: kbc-platform-vs
+  namespace: kbc-platform
+  labels:
+    app: kbc-platform-api
+    environment: production
+spec:
+  hosts:
+    - kbc-platform-api
+    - api.kbc-platform.example.com
+  gateways:
+    - kbc-platform-gateway
+    - mesh
+  http:
+    - name: primary
+      match:
+        - uri:
+            prefix: /api/v1
+      route:
+        - destination:
+            host: kbc-platform-api
+            subset: stable
+            port:
+              number: 80
+          weight: 90
+        - destination:
+            host: kbc-platform-api
+            subset: canary
+            port:
+              number: 80
+          weight: 10
+      timeout: 30s
+      retries:
+        attempts: 3
+        perTryTimeout: 10s
+        retryOn: gateway-error,connect-failure,retriable-4xx
+      corsPolicy:
+        allowOrigins:
+          - exact: https://kbc-platform.example.com
+        allowMethods:
+          - GET
+          - POST
+          - PUT
+          - DELETE
+          - OPTIONS
+        allowHeaders:
+          - Authorization
+          - Content-Type
+          - X-Request-ID
+        maxAge: "24h"
+    - name: health-check
+      match:
+        - uri:
+            prefix: /health
+      route:
+        - destination:
+            host: kbc-platform-api
+            subset: stable
+            port:
+              number: 80
+      timeout: 5s
+---
+apiVersion: networking.istio.io/v1beta1
+kind: Gateway
+metadata:
+  name: kbc-platform-gateway
+  namespace: kbc-platform
+spec:
+  selector:
+    istio: ingressgateway
+  servers:
+    - port:
+        number: 443
+        name: https
+        protocol: HTTPS
+      tls:
+        mode: SIMPLE
+        credentialName: kbc-tls
+      hosts:
+        - api.kbc-platform.example.com
+    - port:
+        number: 80
+        name: http
+        protocol: HTTP
+      hosts:
+        - api.kbc-platform.example.com
+      tls:
+        httpsRedirect: true

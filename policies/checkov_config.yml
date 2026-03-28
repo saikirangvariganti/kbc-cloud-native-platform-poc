@@ -1,0 +1,59 @@
+directory:
+  - terraform/
+  - k8s/
+
+framework:
+  - terraform
+  - kubernetes
+
+check:
+  - CKV_GCP_1   # Ensure GKE cluster is not public
+  - CKV_GCP_25  # Ensure GKE binary authorization is enabled
+  - CKV_GCP_61  # Ensure GKE shielded nodes are enabled
+  - CKV_GCP_65  # Ensure GKE master is not publicly accessible
+  - CKV_GCP_67  # Ensure GKE uses latest node image
+  - CKV_GCP_69  # Ensure secure boot is enabled for GKE nodes
+  - CKV_GCP_70  # Ensure integrity monitoring is enabled for GKE nodes
+  - CKV_GCP_71  # Ensure customer-managed encryption keys are used
+  - CKV_K8S_8   # Liveness Probe defined
+  - CKV_K8S_9   # Readiness Probe defined
+  - CKV_K8S_10  # CPU requests set
+  - CKV_K8S_11  # CPU limits set
+  - CKV_K8S_12  # Memory requests set
+  - CKV_K8S_13  # Memory limits set
+  - CKV_K8S_14  # Image Tag should be fixed
+  - CKV_K8S_15  # Image Pull Policy should be Always
+  - CKV_K8S_16  # Container should not be privileged
+  - CKV_K8S_17  # Containers should not run as root
+  - CKV_K8S_18  # Containers should not allow privilege escalation
+  - CKV_K8S_20  # Containers should not run with default seccomp profile
+  - CKV_K8S_21  # Default namespace should not be used
+  - CKV_K8S_22  # Use read-only filesystem for containers
+  - CKV_K8S_28  # Minimize the admission of containers with the NET_RAW capability
+  - CKV_K8S_30  # Apply security context to your pods and containers
+  - CKV_K8S_32  # Ensure that default service accounts are not bound to active service account roles
+  - CKV_K8S_35  # Prefer using secrets as files over secrets as environment variables
+
+skip_check:
+  - CKV_GCP_62  # Skip: VPC flow logs not required for dev
+  - CKV_K8S_36  # Skip: Secrets in environment variables allowed for local testing
+
+output:
+  - cli
+  - sarif
+  - junitxml
+
+output_file_path: reports/
+
+compact: false
+quiet: false
+soft_fail: false
+
+var_file:
+  - terraform/terraform.tfvars.example
+
+download_external_modules: false
+
+evaluate_variables: true
+
+ca_certificate: ""
